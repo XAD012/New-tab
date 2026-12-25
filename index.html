@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Nouvel onglet</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: url('default.jpg') center center no-repeat fixed;
+      background-size: cover;
+      min-height: 100vh;
+      font-family: 'Poppins', sans-serif;
+      color: #fff;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.10);
+      pointer-events: none;
+    }
+
+    /* Raccourcis positionnés AU-DESSUS de la barre */
+    .widgets {
+      position: absolute;
+      top: calc(40% - 70px);
+      left: 50%;
+      transform: translate(-50%, -100%);
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      z-index: 2;
+      width: max-content;
+      flex-wrap: nowrap;
+    }
+
+    .widget {
+      width: 80px;
+      height: 80px;
+      border-radius: 15px;
+      background: #111;
+      box-shadow: 0 0 15px #00f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.3s;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .widget:hover {
+      transform: scale(1.2);
+      box-shadow: 0 0 25px #0ff;
+    }
+
+    .widget a {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .widget img {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .widget .empty {
+      font-size: 32px;
+      opacity: .7;
+    }
+
+    /* Barre de recherche centrée */
+    .search-bar {
+      position: absolute;
+      top: 40%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+
+    .search-bar input {
+      width: 600px;
+      padding: 25px;
+      border: none;
+      border-radius: 40px;
+      font-size: 24px;
+      outline: none;
+      color: #fff;
+      background: #111;
+      animation: neonGlow 3s infinite alternate;
+    }
+
+    .search-bar input::placeholder { color: #bbb; }
+
+    @keyframes neonGlow {
+      0% { box-shadow: 0 0 25px #0ff; }
+      25% { box-shadow: 0 0 25px #f0f; }
+      50% { box-shadow: 0 0 25px #ff0; }
+      75% { box-shadow: 0 0 25px #0f0; }
+      100% { box-shadow: 0 0 25px #f00; }
+    }
+
+    .clock {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 64px;
+      text-shadow: 0 0 20px #0ff, 0 0 40px #f0f;
+      z-index: 2;
+      white-space: nowrap;
+    }
+
+    .top-buttons {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .top-button {
+      background: #111;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #0ff;
+    }
+
+    .top-button:hover {
+      box-shadow: 0 0 20px #f0f;
+    }
+
+    input[type="file"] { display: none; }
+
+    /* Fenêtre de configuration des raccourcis */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.68);
+      backdrop-filter: blur(7px);
+      z-index: 20;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .overlay.open { display: flex; }
+
+    .settings {
+      width: min(760px, 94vw);
+      max-height: 90vh;
+      overflow: auto;
+      background: rgba(18,18,18,.97);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 0 35px rgba(0,255,255,.35);
+    }
+
+    .settings h2 { margin: 0 0 7px; }
+    .settings p { color: #bbb; margin-top: 0; }
+
+    .shortcut-row {
+      display: grid;
+      grid-template-columns: 55px 1fr 1.5fr;
+      gap: 10px;
+      align-items: center;
+      margin: 10px 0;
+    }
+
+    .shortcut-preview {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #252525;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .shortcut-preview img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+    }
+
+    .settings input[type="text"],
+    .settings input[type="url"] {
+      width: 100%;
+      padding: 12px 13px;
+      border: 1px solid #444;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      outline: none;
+    }
+
+    .settings input:focus { border-color: #0ff; }
+
+    .settings-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 650px) {
+      .shortcut-row { grid-template-columns: 48px 1fr; }
+      .shortcut-row input:last-child { grid-column: 2; }
+      .widgets { gap: 12px; }
+      .widget { width: 50px; height: 50px; }
+      .widget img { width: 28px; height: 28px; }
+      .search-bar input { width: 90vw; }
+      .clock { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="widgets" id="widgets"></div>
+
+  <div class="search-bar">
+    <form action="https://search.brave.com/search" method="get" target="_blank">
+      <input type="text" name="q" placeholder="Recherche Brave..." autocomplete="off">
+    </form>
+  </div>
+
+  <div class="clock" id="clock"></div>
+
+  <div class="top-buttons">
+    <button class="top-button" id="changeBg">Changer de fond</button>
+    <button class="top-button" id="editShortcuts">⚙ Raccourcis</button>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*">
+
+  <div class="overlay" id="overlay">
+    <div class="settings">
+      <h2>Personnaliser les raccourcis</h2>
+      <p>Modifie le nom et le lien de chaque raccourci.</p>
+      <div id="shortcutEditor"></div>
+      <div class="settings-actions">
+        <button class="top-button" id="cancelSettings">Annuler</button>
+        <button class="top-button" id="saveSettings">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Horloge */
+    function updateClock() {
+      const now = new Date();
+      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const date = now.toLocaleDateString('fr-FR', options);
+      const time = now.toLocaleTimeString('fr-FR');
+      document.getElementById('clock').innerHTML = date + " - " + time;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    /* Raccourcis modifiables */
+    const DEFAULT_SHORTCUTS = [
+      { name: "YouTube", url: "https://www.youtube.com" },
+      { name: "Google", url: "https://www.google.com" },
+      { name: "Spotify", url: "https://open.spotify.com" },
+      { name: "Gmail", url: "https://mail.google.com" },
+      { name: "Discord", url: "https://discord.com" },
+      { name: "ChatGPT", url: "https://chatgpt.com" }
+    ];
+
+    const STORAGE_KEY = "xtrmShortcuts";
+
+    function faviconUrl(url) {
+      try {
+        const u = new URL(url);
+        return "https://www.google.com/s2/favicons?domain=" +
+          encodeURIComponent(u.hostname) + "&sz=128";
+      } catch {
+        return "";
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#039;"
+      }[c]));
+    }
+
+    function getShortcuts() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed) && parsed.length === 6) return parsed;
+      } catch {}
+      return DEFAULT_SHORTCUTS;
+    }
+
+    function renderShortcuts() {
+      const container = document.getElementById("widgets");
+      const shortcuts = getShortcuts();
+      container.innerHTML = "";
+
+      shortcuts.forEach((item) => {
+        const box = document.createElement("div");
+        box.className = "widget";
+
+        const link = document.createElement("a");
+        link.href = item.url || "#";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.title = item.name || "Raccourci";
+
+        if (item.url) {
+          const img = document.createElement("img");
+          img.src = faviconUrl(item.url);
+          img.alt = item.name || "Icône";
+          img.onerror = function() {
+            this.onerror = null;
+            this.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(
+              '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="#333"/><path d="M20 32h24M32 20v24" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>'
+            );
+          };
+          link.appendChild(img);
+        } else {
+          const span = document.createElement("span");
+          span.className = "empty";
+          span.textContent = "+";
+          link.appendChild(span);
+        }
+
+        box.appendChild(link);
+        container.appendChild(box);
+      });
+    }
+
+    function openEditor() {
+      const editor = document.getElementById("shortcutEditor");
+      editor.innerHTML = "";
+      getShortcuts().forEach((item, i) => {
+        const row = document.createElement("div");
+        row.className = "shortcut-row";
+        row.innerHTML = `
+          <div class="shortcut-preview" id="preview-${i}"></div>
+          <input type="text" id="name-${i}" placeholder="Nom" value="${escapeHtml(item.name || "")}">
+          <input type="url" id="url-${i}" placeholder="https://exemple.com" value="${escapeHtml(item.url || "")}">
+        `;
+        editor.appendChild(row);
+
+        updatePreview(i, item.url || "");
+        document.getElementById("url-" + i).addEventListener("input", e => {
+          updatePreview(i, e.target.value);
+        });
+      });
+
+      document.getElementById("overlay").classList.add("open");
+    }
+
+    function updatePreview(i, url) {
+      const preview = document.getElementById("preview-" + i);
+      if (!preview) return;
+      preview.innerHTML = "";
+      const img = document.createElement("img");
+      img.src = faviconUrl(url);
+      img.alt = "";
+      img.onerror = function() {
+        this.onerror = null;
+        preview.textContent = "🌐";
+      };
+      preview.appendChild(img);
+    }
+
+    function saveShortcuts() {
+      const shortcuts = [];
+      for (let i = 0; i < 6; i++) {
+        let name = document.getElementById("name-" + i).value.trim();
+        let url = document.getElementById("url-" + i).value.trim();
+
+        if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+        if (!name && url) {
+          try { name = new URL(url).hostname.replace(/^www\./, ""); }
+          catch {}
+        }
+
+        shortcuts.push({ name, url });
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(shortcuts));
+      renderShortcuts();
+      document.getElementById("overlay").classList.remove("open");
+    }
+
+    document.getElementById("editShortcuts").addEventListener("click", openEditor);
+    document.getElementById("saveSettings").addEventListener("click", saveShortcuts);
+    document.getElementById("cancelSettings").addEventListener("click", () => {
+      document.getElementById("overlay").classList.remove("open");
+    });
+    document.getElementById("overlay").addEventListener("click", e => {
+      if (e.target.id === "overlay") e.currentTarget.classList.remove("open");
+    });
+
+    renderShortcuts();
+
+    /* Persistance du fond d'écran (support GIF animés) */
+    (function () {
+      const DB_NAME = 'xtrm-find-settings';
+      const DB_VERSION = 1;
+      const STORE = 'background';
+      const LS_KEY = 'xtrm-last-background';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB indisponible'));
+          const req = indexedDB.open(DB_NAME, DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error || new Error('Erreur IndexedDB'));
+        });
+      }
+
+      async function dbSet(value) {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readwrite');
+          tx.objectStore(STORE).put(value, 'current');
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+        });
+      }
+
+      async function dbGet() {
+        const db = await openDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, 'readonly');
+          const req = tx.objectStore(STORE).get('current');
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+          tx.oncomplete = () => db.close();
+        });
+      }
+
+      function applyBackground(dataUrl) {
+        if (!dataUrl) return;
+        document.body.style.backgroundImage = `url("${dataUrl}")`;
+        document.body.style.backgroundSize = 'cover';
+        document.body.style.backgroundPosition = 'center';
+        document.body.style.backgroundRepeat = 'no-repeat';
+      }
+
+      async function saveBackground(dataUrl) {
+        try { await dbSet(dataUrl); } catch (e) { console.warn(e); }
+        try { localStorage.setItem(LS_KEY, dataUrl); } catch (e) {}
+      }
+
+      async function restoreBackground() {
+        try {
+          const saved = await dbGet();
+          if (saved) { applyBackground(saved); return; }
+        } catch (e) {}
+        try {
+          const old = localStorage.getItem(LS_KEY) || localStorage.getItem('backgroundImage');
+          if (old) {
+            applyBackground(old);
+            try { await dbSet(old); } catch (_) {}
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('changeBg').addEventListener('click', () => {
+        document.getElementById('fileInput').click();
+      });
+
+      document.getElementById('fileInput').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+
+        const reader = new FileReader();
+        reader.onload = async function (e) {
+          const dataUrl = e.target.result;
+
+          if (file.type === "image/gif") {
+            applyBackground(dataUrl);
+            await saveBackground(dataUrl);
+            return;
+          }
+
+          const image = new Image();
+          image.onload = async function() {
+            const maxSize = 1920;
+            const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            const backgroundImage = canvas.toDataURL("image/jpeg", 0.85);
+            applyBackground(backgroundImage);
+            await saveBackground(backgroundImage);
+          };
+          image.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      restoreBackground();
+    })();
+  </script>
+</body>
+</html>
